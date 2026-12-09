@@ -16,10 +16,21 @@ player cannot use are greyed out.
 
 ## Install
 
-### HACS
+### Marketplace (Home Assistant 2026.11 or later)
 
-1. In HACS, open the menu, pick **Custom repositories**, and add `https://github.com/Clinteastman/tapedeck-card`
-   as a **Dashboard** repository.
+[![Open the Tape Deck card in the Marketplace of your Home Assistant.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Clinteastman&repository=tapedeck-card&category=plugin)
+
+1. Press the button, pick your Home Assistant, and press **Add** to add the repository.
+   The Marketplace may ask you to connect a GitHub account first.
+2. Download **Tape Deck card**.
+3. Reload the browser.
+
+### HACS (older Home Assistant)
+
+[![Open the Tape Deck card in HACS on your Home Assistant.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Clinteastman&repository=tapedeck-card&category=plugin)
+
+1. Press the button, or in HACS open the menu, pick **Custom repositories**, and add
+   `https://github.com/Clinteastman/tapedeck-card` as a **Dashboard** repository.
 2. Find **Tape Deck card** and download it.
 3. Reload the browser.
 
@@ -28,7 +39,9 @@ player cannot use are greyed out.
 1. Copy the whole `dist` folder from the [latest release](https://github.com/Clinteastman/tapedeck-card/releases)
    to `/config/www/tapedeck-card/` (the `art` folder must sit next to `tapedeck-card.js`).
 2. In **Settings > Dashboards > Resources**, add `/local/tapedeck-card/tapedeck-card.js` as a
-   **JavaScript module**.
+   **JavaScript module**. This button opens that page:
+
+   [![Open the dashboard resources of your Home Assistant.](https://my.home-assistant.io/badges/lovelace_resources.svg)](https://my.home-assistant.io/redirect/lovelace_resources/)
 3. Reload the browser.
 
 ## Use

@@ -12,6 +12,9 @@
  *   volume_entity: media_player.amp      # optional: the volume slider works this one (default: entity)
  *   shell: black-matte                   # optional: which tape (see SHELLS below)
  *   name: Living room                    # optional: shown as the speaker
+ *   players:                             # optional: the players the Speaker picker offers (default: all online)
+ *     - media_player.kitchen
+ *   player_picker: true                  # optional: false hides the Speaker picker
  */
 
 const VERSION = "1.0.0";
@@ -125,6 +128,8 @@ class TapeDeckCard extends HTMLElement {
   static getConfigForm() {
     const labels = {
       entity: "Player",
+      players: "Players the Speaker picker offers (optional; empty lists every player that is online)",
+      player_picker: "Pick the player on the card",
       shell: "Tape",
       name: "Speaker name (optional)",
       volume_entity: "Volume slider works this player (optional)",
@@ -138,6 +143,8 @@ class TapeDeckCard extends HTMLElement {
           selector: { select: { mode: "dropdown", options: Object.entries(SHELLS).map(([value, s]) => ({ value, label: s.caption })) } },
         },
         { name: "name", selector: { text: {} } },
+        { name: "player_picker", selector: { boolean: {} } },
+        { name: "players", selector: { entity: { domain: "media_player", multiple: true } } },
         { name: "volume_entity", selector: { entity: { domain: "media_player" } } },
         { name: "art", selector: { text: {} } },
       ],
@@ -147,7 +154,14 @@ class TapeDeckCard extends HTMLElement {
 
   setConfig(config) {
     if (!config || !config.entity) throw new Error("tapedeck-card needs an entity");
-    this._config = { shell: "black-matte", ...config };
+    this._config = { shell: "black-matte", player_picker: true, ...config };
+    this._player = this._config.entity;
+    try {
+      const kept = localStorage.getItem(`tapedeck-card:${this._config.entity}`);
+      if (kept && this._config.player_picker !== false) this._player = kept;
+    } catch (e) {
+      // no local storage: start on the configured player
+    }
     if (!SHELLS[this._config.shell]) this._config.shell = "black-matte";
     this._bases = [this._config.art, LOCAL, CDN].filter(Boolean).map((b) => String(b).replace(/\/$/, ""));
     this._angle = [0, 0];
@@ -201,6 +215,14 @@ class TapeDeckCard extends HTMLElement {
         .head { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--secondary-text-color); }
         .head.on { color: ${AMBER}; }
         .value { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .pick { position: relative; display: inline-block; max-width: 100%; min-width: 0; vertical-align: top; }
+        select.speaker { all: unset; box-sizing: border-box; display: block; max-width: 100%; padding-right: 16px; cursor: pointer;
+          font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--primary-text-color); }
+        select.speaker:focus-visible { outline: 2px solid ${AMBER}; outline-offset: 2px; border-radius: 4px; }
+        select.speaker:disabled { cursor: default; padding-right: 0; }
+        select.speaker option { background: var(--card-background-color, #1c1f24); color: var(--primary-text-color); }
+        .chevron { position: absolute; right: 0; top: 50%; transform: translateY(-50%); font-size: 11px; color: ${AMBER}; pointer-events: none; }
+        .pick.fixed .chevron { display: none; }
         .time { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.1; }
         .time small { font-size: 14px; font-weight: 400; color: var(--secondary-text-color); margin-left: 6px; }
         .controls { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
@@ -228,7 +250,9 @@ class TapeDeckCard extends HTMLElement {
           <div class="row">
             <div class="cell"><div class="head state">Stopped</div><div class="time"><span class="pos">0:00</span><small class="dur">-:--</small></div></div>
             <div class="cell grow"><div class="head">Source</div><div class="value source">-</div></div>
-            <div class="cell grow"><div class="head">Speaker</div><div class="value speaker">-</div></div>
+            <div class="cell grow"><div class="head">Speaker</div>
+              <label class="pick"><select class="value speaker" aria-label="Speaker"></select><span class="chevron" aria-hidden="true">&#9662;</span></label>
+            </div>
           </div>
           <div class="controls">
             <button class="prev" title="Previous" aria-label="Previous"><ha-icon icon="mdi:skip-previous"></ha-icon></button>
@@ -248,6 +272,16 @@ class TapeDeckCard extends HTMLElement {
       state: $(".state"), pos: $(".pos"), dur: $(".dur"), source: $(".source"), speaker: $(".speaker"),
       prev: $(".prev"), play: $(".play"), next: $(".next"), mute: $(".mute"), level: $(".level"), vol: $(".vol"),
     };
+    this._el.speaker.addEventListener("change", () => {
+      this._player = this._el.speaker.value;
+      try {
+        localStorage.setItem(`tapedeck-card:${this._config.entity}`, this._player);
+      } catch (e) {
+        // not kept: fine
+      }
+      this._labelKey = null;
+      this._update();
+    });
     this._el.prev.addEventListener("click", () => this._call("media_previous_track"));
     this._el.next.addEventListener("click", () => this._call("media_next_track"));
     this._el.play.addEventListener("click", () => this._call("media_play_pause"));
@@ -304,19 +338,40 @@ class TapeDeckCard extends HTMLElement {
     this._update();
   }
 
+  /** The player shown now: the one picked on the card, if it still exists, else the configured one. */
+  _active() {
+    if (this._player !== this._config.entity && !this._hass?.states[this._player]) this._player = this._config.entity;
+    return this._player;
+  }
+
+  /** The players the Speaker picker offers, as [entity, label]. */
+  _choices() {
+    const states = this._hass?.states || {};
+    let ids = Array.isArray(this._config.players) && this._config.players.length
+      ? this._config.players.filter((e) => states[e])
+      : Object.keys(states).filter((e) => e.startsWith("media_player.") && !["unavailable", "unknown"].includes(states[e].state));
+    for (const e of [this._config.entity, this._active()]) if (!ids.includes(e)) ids.unshift(e);
+    const name = (e) => (e === this._config.entity && this._config.name) || states[e]?.attributes.friendly_name || e;
+    const count = {};
+    for (const e of ids) count[name(e)] = (count[name(e)] || 0) + 1;
+    return ids
+      .map((e) => [e, count[name(e)] > 1 ? `${name(e)} (${e.replace("media_player.", "")})` : name(e)])
+      .sort((x, y) => (x[0] === this._config.entity ? -1 : y[0] === this._config.entity ? 1 : x[1].localeCompare(y[1])));
+  }
+
   _state() {
-    return this._hass?.states[this._config.entity];
+    return this._hass?.states[this._active()];
   }
 
   _volumeEntity() {
-    return this._config.volume_entity || this._config.entity;
+    return (this._active() === this._config.entity && this._config.volume_entity) || this._active();
   }
 
   _volumeState() {
     return this._hass?.states[this._volumeEntity()];
   }
 
-  _call(service, data = {}, entity = this._config.entity) {
+  _call(service, data = {}, entity = this._active()) {
     this._hass?.callService("media_player", service, { entity_id: entity, ...data });
   }
 
@@ -349,7 +404,15 @@ class TapeDeckCard extends HTMLElement {
     this._el.state.classList.toggle("on", playing);
     this._el.dur.textContent = clock(Number(a.media_duration));
     this._el.source.textContent = a.source || a.app_name || "-";
-    this._el.speaker.textContent = this._config.name || a.friendly_name || "-";
+    const choices = this._config.player_picker === false ? this._choices().filter(([e]) => e === this._active()) : this._choices();
+    const listKey = JSON.stringify(choices);
+    if (listKey !== this._listKey) {
+      this._listKey = listKey;
+      this._el.speaker.replaceChildren(...choices.map(([e, label]) => new Option(label, e)));
+    }
+    this._el.speaker.value = this._active();
+    this._el.speaker.disabled = choices.length < 2;
+    this._el.speaker.closest(".pick").classList.toggle("fixed", choices.length < 2);
     this._el.play.querySelector("ha-icon").setAttribute("icon", playing ? "mdi:pause" : "mdi:play");
     this._el.play.title = playing ? "Pause" : "Play";
     this._el.play.setAttribute("aria-label", this._el.play.title);

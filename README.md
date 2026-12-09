@@ -45,7 +45,9 @@ entity: media_player.living_room
 | `entity` | The player to show and control. | (needed) |
 | `shell` | Which tape: `black-matte`, `black-ribbed`, `navy`, `black`, `grey`, `slate`, `white` or `red`. | `black-matte` |
 | `name` | The name shown under **Speaker**. | the player's name |
-| `volume_entity` | Another player for the volume slider and mute, such as the amplifier the player goes through. | `entity` |
+| `volume_entity` | Another player for the volume slider and mute of `entity`, such as the amplifier the player goes through. | `entity` |
+| `player_picker` | Tap the **Speaker** name to switch the card to another player. The card remembers your pick on that browser. Set `false` to fix it on `entity`. | `true` |
+| `players` | The players the picker offers. | every player that is online |
 | `art` | A web address for the picture folder, if you serve the pictures yourself. | see below |
 
 ![The eight tapes](docs/shells.png)

@@ -219,7 +219,7 @@ class TapeDeckCard extends HTMLElement {
         .head.on { color: ${AMBER}; }
         .value { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .pick { position: relative; display: inline-block; max-width: 100%; min-width: 0; vertical-align: top; }
-        select.speaker { all: unset; box-sizing: border-box; display: block; max-width: 100%; padding-right: 16px; cursor: pointer;
+        select.speaker { all: unset; box-sizing: border-box; display: block; max-width: 100%; field-sizing: content; padding-right: 16px; cursor: pointer;
           font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--primary-text-color); }
         select.speaker:focus-visible { outline: 2px solid ${AMBER}; outline-offset: 2px; border-radius: 4px; }
         select.speaker:disabled { cursor: default; padding-right: 0; }

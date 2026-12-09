@@ -1,0 +1,16 @@
+Tape Deck card
+
+The pictures in dist/art come from Tape Deck (https://github.com/Clinteastman/brick-tapedeck, release v1.3.0)
+and are under the same MIT licence as the code (see LICENSE):
+
+- dist/art/shells: the tape shells, their masks and the tape pack. They were made with Google's Gemini image
+  model from Tape Deck's own drawings and prompts, with no brand asked for or shown, then cut and baked by
+  Tape Deck's tools/make_shells.py. Google claims no ownership of them. As far as any copyright exists in them,
+  they are offered under the MIT licence.
+- dist/art/deck: the spool, the sprocket and the light on them, made by Tape Deck's tools/make_deck.py from
+  sums and noise.
+- dist/art/labels: the worn paper labels, made by Tape Deck's tools/make_labels.py.
+
+The pictures in docs are screenshots of this card with a made-up song and a made-up cover.
+
+The card is not connected with or approved by Home Assistant, Music Assistant, or any maker of tapes or decks.

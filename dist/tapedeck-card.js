@@ -88,17 +88,20 @@ function lookFor(text, stage = 1) {
   return { stage, n: n % LABELS, flip: Boolean((n >>> 8) & 1) };
 }
 
+function fetchImage(url) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.decoding = "async";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
+// The card's own pictures are few and shared by every card, so they are kept. Covers are not: they change with every song.
 const images = new Map();
 function load(url) {
-  if (!images.has(url)) {
-    images.set(url, new Promise((resolve) => {
-      const img = new Image();
-      img.decoding = "async";
-      img.onload = () => resolve(img);
-      img.onerror = () => resolve(null);
-      img.src = url;
-    }));
-  }
+  if (!images.has(url)) images.set(url, fetchImage(url));
   return images.get(url);
 }
 
@@ -419,7 +422,7 @@ class TapeDeckCard extends HTMLElement {
     const can = (bit, st = s) => Boolean(Number(st?.attributes.supported_features || 0) & bit);
     this._el.prev.disabled = off || !can(PREVIOUS);
     this._el.next.disabled = off || !can(NEXT);
-    this._el.play.disabled = off || !(can(PAUSE) || can(PLAY));
+    this._el.play.disabled = off || !can(playing ? PAUSE : PLAY);
     this._canSeek = !off && can(SEEK) && Number(a.media_duration) > 0;
     this._el.ruler.style.cursor = this._canSeek ? "pointer" : "default";
 
@@ -544,7 +547,7 @@ class TapeDeckCard extends HTMLElement {
     const look = lookFor(lookKey || title || "tape");
     const [shape, wear, under, cover] = await Promise.all([
       this._pic(`labels/shape${look.stage}${look.n}.png`), this._pic(`labels/wear${look.stage}${look.n}.png`),
-      this._pic(`labels/under${look.stage}${look.n}.png`), coverUrl ? load(this._hass.hassUrl ? this._hass.hassUrl(coverUrl) : coverUrl) : null,
+      this._pic(`labels/under${look.stage}${look.n}.png`), coverUrl ? fetchImage(this._hass.hassUrl ? this._hass.hassUrl(coverUrl) : coverUrl) : null,
     ]);
     if (ticket !== this._frontTicket) return;
 
